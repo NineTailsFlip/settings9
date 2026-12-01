@@ -28,6 +28,7 @@ any app asking for an `android.settings.*` page. Every page is a Nine list. Part
 | Accounts | Accounts on the phone, add one, auto-sync |
 | Accessibility | High-contrast text, color inversion, remove animations, accessibility services |
 | System | Languages, keyboard and K9's layouts (any number), date and time and time zone, buttons and lid (each extra key's short and long press, the red key, long press Home, the lid), developer options, erase everything |
+| Updates | Every Nine app's updates in one list: install one or all, check now, release notes; a daily check that notifies or installs |
 | About phone | Device name, model, Android and LineageOS versions, build number (7 presses: developer options), phone number, IMEI, IP, uptime |
 
 ### The status bar
@@ -59,6 +60,29 @@ the status bar (android_vendor_thor2's patch `0010`); the same key closes it.
 - **Quick settings:** Wi-Fi, Bluetooth, mobile data, airplane mode, flashlight, Do not disturb,
   ring/vibrate/silent, brightness, location, battery saver. OK switches; `*` opens the setting's
   page.
+
+### Updates
+
+The Nine apps don't check for updates themselves: Settings → Updates does it for all of them,
+with nine-core's [`NineUpdates`](https://github.com/NineTailsFlip/nine-core#update). The list
+is every installed app that declares `nine.update.repo` (a `NineTailsFlip` repository) in its
+manifest; the main page's "Updates" says how many updates there are, or when it last checked.
+
+- **Each app**: the installed version → the newer one, or "up to date", or why the check failed.
+  OK installs it (downloading … %, installing…); Right, or OK on an app that's up to date, shows
+  the release notes, a line per row.
+- **Install all**, and **Check now**: a check whenever the last one was.
+- **Automatic updates**: Off, Notify me (the default) or Install automatically, and **Only on
+  Wi-Fi** (on by default). A daily job (JobScheduler, on an unmetered network unless that's off)
+  checks again and notifies once per new version, or installs them and says what it installed;
+  never during a call.
+- Settings, Lock and Setup aren't in the list: they're platform-signed and update with the image.
+
+In the image Settings holds `INSTALL_PACKAGES`, so installs go through without a question.
+Without it (an APK installed over adb on top of the image's, whose copy didn't ask for it)
+Android shows its own confirmation for each install (its installer aborts it for an installer
+it doesn't trust that doesn't declare `REQUEST_INSTALL_PACKAGES`, so Settings declares that
+too); "Install automatically" then only notifies.
 
 [`docs/COVERAGE.md`](docs/COVERAGE.md) lists every page of the stock Settings app and where each
 stands here.
@@ -107,7 +131,7 @@ A tag `v<versionName>` builds and publishes a release (NineTailsFlip/.github's `
 
 | Path | What's there |
 |---|---|
-| `app/src/main/java/io/github/ninetailsflip/settings/` | `ScreenActivity`, `Screen`, `Screens`, the pages (`MainScreen`, `NetworkScreens`, `BluetoothScreen`, `AppsScreens`, `DeviceScreens`, `SecurityScreens`, `SystemScreens`, `AboutScreen`), `Hidden`; the shade (`ShadeActivity`, `Shade`: the screen, its notification listener, the flashlight); the status bar (`StatusBar`: `StatusBarService`, its line and its pop-up line) |
+| `app/src/main/java/io/github/ninetailsflip/settings/` | `ScreenActivity`, `Screen`, `Screens`, the pages (`MainScreen`, `NetworkScreens`, `BluetoothScreen`, `AppsScreens`, `DeviceScreens`, `SecurityScreens`, `SystemScreens`, `AboutScreen`), `Hidden`; Updates (`UpdatesScreen` and the notes, `UpdateCenter`: the check and the installs, `AppUpdates`: its state and decisions, `UpdateJob`: the daily check and its notifications); the shade (`ShadeActivity`, `Shade`: the screen, its notification listener, the flashlight); the status bar (`StatusBar`: `StatusBarService`, its line and its pop-up line) |
 | `docs/COVERAGE.md` | The stock Settings pages, and which are done |
 | `nine-core/` | Git submodule: [nine-core](https://github.com/NineTailsFlip/nine-core) |
 

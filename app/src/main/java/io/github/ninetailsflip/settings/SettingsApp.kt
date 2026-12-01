@@ -58,6 +58,8 @@ class SettingsApp : Application() {
         ShadeFeed.grantAccess(this)
         OwnPermissions.grant(this)
         SystemLook.applyOnce(this)
+        // The Nine apps' daily update check (Settings → Updates).
+        runCatching { UpdateJob.schedule(this) }.onFailure { Log.w("Settings", "Couldn't schedule the update check", it) }
     }
 }
 

@@ -34,11 +34,22 @@ class MainScreen : Screen("Settings") {
             Row("Accounts", Accounts.summary(context)) { open(Screens.ACCOUNTS) },
             Row("Accessibility", "text size, colors, animations") { open(Screens.ACCESSIBILITY) },
             Row("System", "languages, keyboard, date and time, reset") { open(Screens.SYSTEM) },
+            Row("Updates", UpdateCenter.summary(context)) { open(Screens.UPDATES) },
             Row("About phone", About.model()) { open(Screens.ABOUT) },
         )
     }
 
     override fun menu() = listOf("Android's own settings" to { start(StockSettings.intent()) })
+
+    // "Updates" says what the last check found, and follows a check while it runs.
+    private val updates: (String?) -> Unit = { refresh() }
+
+    override fun onShow() {
+        UpdateCenter.reload(context)
+        UpdateCenter.addListener(updates)
+    }
+
+    override fun onHide() = UpdateCenter.removeListener(updates)
 }
 
 /** Small readers the main page and the section pages share. */

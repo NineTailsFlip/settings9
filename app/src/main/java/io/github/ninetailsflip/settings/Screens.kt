@@ -36,6 +36,8 @@ object Screens {
     const val OUTER = "outer"
     const val KEYS = "keys"
     const val KEY_ACTION = "key_action"
+    const val UPDATES = "updates"
+    const val UPDATE_NOTES = "update_notes"
 
     fun create(name: String, arg: String?): Screen = when (name) {
         NETWORK -> NetworkScreen()
@@ -67,6 +69,8 @@ object Screens {
         OUTER -> OuterScreenScreen()
         KEYS -> KeysScreen()
         KEY_ACTION -> KeyActionScreen(arg.orEmpty())
+        UPDATES -> UpdatesScreen()
+        UPDATE_NOTES -> UpdateNotesScreen(arg.orEmpty())
         else -> MainScreen()
     }
 

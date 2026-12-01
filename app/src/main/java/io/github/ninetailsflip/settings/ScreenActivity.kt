@@ -188,6 +188,10 @@ open class ScreenActivity : NineActivity(), ScreenHost {
         }
     }
 
+    override fun choose(question: String, choices: List<Pair<String, () -> Unit>>) {
+        menuSheet.show(choices.map { (label, action) -> MenuItem(label) { safely(label) { action() }; refresh() } }, question)
+    }
+
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         @Suppress("DEPRECATION")

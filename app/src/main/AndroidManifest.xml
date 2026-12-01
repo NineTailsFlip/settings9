@@ -56,9 +56,17 @@
     <!-- The Nine look for stock Android's leftovers: Lineage's pure black (SystemLook). -->
     <uses-permission android:name="lineageos.permission.WRITE_SECURE_SETTINGS" />
 
-    <!-- :update is only here for SetupChoices: Settings is part of the image and is updated with
-         it, never on its own. -->
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" tools:node="remove" />
+    <!-- Updates: every Nine app's latest release from GitHub (nine-core's NineUpdates), installed
+         without asking with INSTALL_PACKAGES (a privileged app in the image). Without it, Android
+         asks the user to confirm each install, and its installer aborts that confirmation for
+         an installer it doesn't trust that doesn't declare REQUEST_INSTALL_PACKAGES. The daily
+         check is a persisted job, and its notifications need POST_NOTIFICATIONS (granted by
+         OwnPermissions). Settings itself is part of the image and updates with it, never here. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:name=".SettingsApp"
@@ -159,6 +167,13 @@
             </intent-filter>
         </service>
 
+        <!-- The Nine apps' daily update check (Settings → Updates). -->
+        <service
+            android:name=".UpdateJobService"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <!-- nine-core's old per-app updater: Settings updates every app from Updates instead. -->
         <activity
             android:name="io.github.ninetailsflip.update.UpdateActivity"
             tools:node="remove" />

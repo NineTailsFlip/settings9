@@ -39,6 +39,9 @@ interface ScreenHost {
     fun open(name: String, arg: String? = null)
     /** Starts another app's screen (a picker, a system dialog) and hands its result back. */
     fun startForResult(intent: Intent, onResult: (resultCode: Int, data: Intent?) -> Unit)
+    /** Asks [question] on the numbered sheet: each of [choices] is a numbered row; Back answers
+     *  nothing. */
+    fun choose(question: String, choices: List<Pair<String, () -> Unit>>)
     fun close()
 }
 
@@ -81,6 +84,7 @@ abstract class Screen(open val title: String) {
         }
     }
     protected fun open(name: String, arg: String? = null) = host.open(name, arg)
+    protected fun choose(question: String, choices: List<Pair<String, () -> Unit>>) = host.choose(question, choices)
     protected fun refresh() = host.refresh()
 }
 
