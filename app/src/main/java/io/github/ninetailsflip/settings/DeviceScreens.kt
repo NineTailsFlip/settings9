@@ -150,6 +150,12 @@ class DisplayScreen : Screen("Display") {
                 runCatching { uiMode?.nightMode = if (dark) UiModeManager.MODE_NIGHT_NO else UiModeManager.MODE_NIGHT_YES }
                     .onFailure { say("Android didn't change the theme") }
             }),
+            Row("Night Light", NightLight.summary(context), adjust = { if (!NightLight.set(context, !NightLight.on(context))) say("Android didn't change it") }, ok = {
+                open(Screens.NIGHT_LIGHT)
+            }),
+            Row("Auto-rotate", onOff(AutoRotate.on(context)), adjust = {
+                if (!AutoRotate.set(context, !AutoRotate.on(context))) say("Android didn't change it")
+            }),
             Row("Text size", "${(scale * 100).toInt()} %", adjust = { direction ->
                 val at = scales.indexOfFirst { it >= scale - 0.01f }.coerceAtLeast(0)
                 Settings.System.putFloat(resolver, Settings.System.FONT_SCALE, scales[(at + direction).coerceIn(0, scales.lastIndex)])

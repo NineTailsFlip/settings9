@@ -52,7 +52,7 @@ class ScreensTest {
             Screens.NOTIFICATIONS, Screens.SOUND, Screens.DISPLAY, Screens.BATTERY, Screens.STORAGE, Screens.SECURITY,
             Screens.LOCATION, Screens.ACCOUNTS, Screens.ACCESSIBILITY, Screens.SYSTEM, Screens.LANGUAGES,
             Screens.KEYBOARD, Screens.LAYOUTS, Screens.DATE_TIME, Screens.ZONES, Screens.DEVELOPER, Screens.RESET, Screens.ABOUT,
-            Screens.OUTER, Screens.KEYS, Screens.UPDATES, Screens.UPDATE_NOTES,
+            Screens.OUTER, Screens.KEYS, Screens.UPDATES, Screens.UPDATE_NOTES, Screens.NIGHT_LIGHT,
         )
         names.forEach { name ->
             val activity = launch(ScreenActivity.intentFor(context, name))
@@ -66,6 +66,7 @@ class ScreensTest {
     fun `android settings intents open the matching page`() {
         assertEquals(Screens.WIFI to null, Screens.forIntent(Intent(Settings.ACTION_WIFI_SETTINGS)))
         assertEquals(Screens.MAIN to null, Screens.forIntent(Intent("android.settings.SOMETHING_NEW")))
+        assertEquals(Screens.NIGHT_LIGHT to null, Screens.forIntent(Intent("android.settings.NIGHT_DISPLAY_SETTINGS")))
         val details = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:com.example"))
         assertEquals(Screens.APP to "com.example", Screens.forIntent(details))
         val notifications = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, "com.example")

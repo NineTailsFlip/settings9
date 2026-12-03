@@ -440,6 +440,18 @@ class ShadeScreen(var panel: String?) : Screen("") {
                 Settings.System.putInt(context.contentResolver, Settings.System.SCREEN_BRIGHTNESS, (brightness + direction * 13).coerceIn(1, 255))
             }) to Entry.Tile("Brightness", Screens.DISPLAY),
         )
+        val night = NightLight.on(context)
+        add(
+            Row("Night Light", NightLight.summary(context), marked = night, ok = {
+                if (!NightLight.set(context, !night)) say("Android didn't change it")
+            }) to Entry.Tile("Night Light", Screens.NIGHT_LIGHT),
+        )
+        val rotate = AutoRotate.on(context)
+        add(
+            Row("Auto-rotate", if (rotate) "on" else "off · stays upright", marked = rotate, ok = {
+                if (!AutoRotate.set(context, !rotate)) say("Android didn't change it")
+            }) to Entry.Tile("Auto-rotate", Screens.DISPLAY),
+        )
         val lm = context.getSystemService(LocationManager::class.java)
         if (lm != null) {
             val location = lm.isLocationEnabled

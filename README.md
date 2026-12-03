@@ -20,7 +20,7 @@ any app asking for an `android.settings.*` page. Every page is a Nine list. Part
 | Apps | Every app: info, open, notifications, permissions, force stop, turn off or uninstall, clear data; default apps |
 | Notifications | Do not disturb, the lock screen and its privacy |
 | Sound & vibration | Ring/vibrate/silent, five volumes, ringtone and notification and alarm sounds, vibrate when ringing, dial pad tones |
-| Display | Brightness, adaptive brightness, screen timeout, dark theme, text size, stay on while charging; the outer screen (pages, clock, status line, what lights it up, night mode) |
+| Display | Brightness, adaptive brightness, screen timeout, Night Light (how strong, and when: sunset to sunrise or set times), auto-rotate, dark theme, text size, stay on while charging; the outer screen (pages, clock, status line, what lights it up, night mode) |
 | Battery | Charge, battery saver, percentage in the status bar |
 | Storage | Used and free, apps by size, files |
 | Security | Set, change or remove the PIN; permission manager; show passwords; install unknown apps |
@@ -58,8 +58,14 @@ the status bar (android_vendor_thor2's patch `0010`); the same key closes it.
   one, Left dismisses it, `*` lists its actions - a reply is typed under the list - and "Clear
   all" is at the end.
 - **Quick settings:** Wi-Fi, Bluetooth, mobile data, airplane mode, flashlight, Do not disturb,
-  ring/vibrate/silent, brightness, location, battery saver. OK switches; `*` opens the setting's
-  page.
+  ring/vibrate/silent, brightness, Night Light, auto-rotate, location, battery saver. OK
+  switches; `*` opens the setting's page.
+
+Night Light takes the blue out of the screen (the system's night display). Settings changes it
+through `ColorDisplayManager` with `CONTROL_DISPLAY_COLOR_TRANSFORMS`; without that permission
+(an APK installed over adb on top of an image whose copy didn't ask for it) it writes the
+`night_display_*` secure settings, which the system follows too. Auto-rotate off keeps the
+screen upright (portrait).
 
 ### Updates
 
@@ -131,7 +137,7 @@ A tag `v<versionName>` builds and publishes a release (NineTailsFlip/.github's `
 
 | Path | What's there |
 |---|---|
-| `app/src/main/java/io/github/ninetailsflip/settings/` | `ScreenActivity`, `Screen`, `Screens`, the pages (`MainScreen`, `NetworkScreens`, `BluetoothScreen`, `AppsScreens`, `DeviceScreens`, `SecurityScreens`, `SystemScreens`, `AboutScreen`), `Hidden`; Updates (`UpdatesScreen` and the notes, `UpdateCenter`: the check and the installs, `AppUpdates`: its state and decisions, `UpdateJob`: the daily check and its notifications); the shade (`ShadeActivity`, `Shade`: the screen, its notification listener, the flashlight); the status bar (`StatusBar`: `StatusBarService`, its line and its pop-up line) |
+| `app/src/main/java/io/github/ninetailsflip/settings/` | `ScreenActivity`, `Screen`, `Screens`, the pages (`MainScreen`, `NetworkScreens`, `BluetoothScreen`, `AppsScreens`, `DeviceScreens`, `SecurityScreens`, `SystemScreens`, `AboutScreen`, `NightLight`: Night Light and auto-rotate), `Hidden`; Updates (`UpdatesScreen` and the notes, `UpdateCenter`: the check and the installs, `AppUpdates`: its state and decisions, `UpdateJob`: the daily check and its notifications); the shade (`ShadeActivity`, `Shade`: the screen, its notification listener, the flashlight); the status bar (`StatusBar`: `StatusBarService`, its line and its pop-up line) |
 | `docs/COVERAGE.md` | The stock Settings pages, and which are done |
 | `nine-core/` | Git submodule: [nine-core](https://github.com/NineTailsFlip/nine-core) |
 

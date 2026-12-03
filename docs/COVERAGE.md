@@ -91,9 +91,11 @@ image.
 | Text size (font scale) | ✅ |
 | Stay on while charging | ✅ (also in developer options) |
 | Display size | ⏳ |
-| Night Light, colors, color contrast | ⏳ |
+| Night Light: on/off, intensity, schedule (sunset to sunrise, set times) | ✅ (Display → Night Light; a switch in the shade) |
+| Colors, color contrast | ⏳ |
 | Lock screen: always show time and info, ambient display | ⏳ |
-| Auto-rotate, screen resolution, refresh rate | — not on thor2 (fixed screen) |
+| Auto-rotate | ✅ (Display; a switch in the shade) |
+| Screen resolution, refresh rate | — not on thor2 (fixed screen) |
 | Screen saver | ⏳ |
 | Wake on plug, Lineage: tap to wake/sleep, LiveDisplay | ⏳ |
 
@@ -197,7 +199,7 @@ image.
 | The status bar: time, notifications, alarm, Do not disturb, ringer, Bluetooth, Wi-Fi, signal, battery; always shown (patch `0011`) | ✅ — `StatusBarService` |
 | The notification shade and quick settings, in place of SystemUI's panel (long press Home, apps expanding the status bar; patch `0010`) | ✅ — `ShadeActivity` |
 | Shade: notifications newest first, the music, open/dismiss/clear all, actions and typed replies | ✅ |
-| Shade: Wi-Fi, Bluetooth, mobile data, airplane, flashlight, Do not disturb, sound mode, brightness, location, battery saver | ✅ |
+| Shade: Wi-Fi, Bluetooth, mobile data, airplane, flashlight, Do not disturb, sound mode, brightness, Night Light, auto-rotate, location, battery saver | ✅ |
 | Shade: hotspot, screen cast, third-party Quick Settings tiles (`TileService`) | ⏳ |
 | The Nine apps' look (font, hint bar) for all of them at once, as in the first-time setup | ⏳ |
 | Outer screen (ThorSubScreen): Display → Outer screen, through ThorSubScreen's `PrefsProvider` | ✅ |

@@ -17,6 +17,7 @@ object Screens {
     const val NOTIFICATIONS = "notifications"
     const val SOUND = "sound"
     const val DISPLAY = "display"
+    const val NIGHT_LIGHT = "night_light"
     const val BATTERY = "battery"
     const val STORAGE = "storage"
     const val SECURITY = "security"
@@ -50,6 +51,7 @@ object Screens {
         NOTIFICATIONS -> NotificationsScreen()
         SOUND -> SoundScreen()
         DISPLAY -> DisplayScreen()
+        NIGHT_LIGHT -> NightLightScreen()
         BATTERY -> BatteryScreen()
         STORAGE -> StorageScreen()
         SECURITY -> SecurityScreen()
@@ -96,6 +98,7 @@ object Screens {
         Settings.ACTION_SOUND_SETTINGS to SOUND,
         Settings.ACTION_DISPLAY_SETTINGS to DISPLAY,
         "android.settings.DARK_THEME_SETTINGS" to DISPLAY,
+        "android.settings.NIGHT_DISPLAY_SETTINGS" to NIGHT_LIGHT,
         Settings.ACTION_BATTERY_SAVER_SETTINGS to BATTERY,
         Intent.ACTION_POWER_USAGE_SUMMARY to BATTERY,
         Settings.ACTION_INTERNAL_STORAGE_SETTINGS to STORAGE,

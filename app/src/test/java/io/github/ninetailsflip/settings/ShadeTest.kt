@@ -45,6 +45,10 @@ class ShadeTest {
         assertTrue(shown.contains("NOTIFICATIONS"))
         assertTrue(shown.contains("QUICK SETTINGS"))
         assertTrue(shown.contains("Airplane mode"))
+        // Further down than the screen shows: the rows themselves.
+        val tiles = ShadeScreen(null).also { it.host = shade("settings") }.rows().map { it.title }
+        assertTrue(tiles.contains("Night Light"))
+        assertTrue(tiles.contains("Auto-rotate"))
     }
 
     @Test
