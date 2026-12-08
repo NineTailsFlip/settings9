@@ -57,6 +57,9 @@ These replace SystemUI's, which the image turns off (android_vendor_thor2's
   (`VolumePanel`, `IAudioService.setVolumeController`, STATUS_BAR_SERVICE) and takes it back
   when SystemUI's SettingsLib sets its own at start. Raising media past the safe level for
   headphones stops there and asks; Volume up again within four seconds allows it.
+- **Toasts.** Text toasts show in a box at the bottom of the screen, above the key hints
+  (`ToastPanel`), in place of SystemUI's: system_server sends them here (patch `0017`,
+  `ro.config.thor2_toasts`) and still keeps their queue and timing.
 - **Power menu.** Holding the red key opens it (`PowerMenuActivity`, started by the system
   through `ro.config.thor2_power_menu`, patch `0016`), over the lock screen too: power off and
   restart (each asks first), airplane mode, the sound mode, and the emergency call while locked.
@@ -158,7 +161,7 @@ A tag `v<versionName>` builds and publishes a release (NineTailsFlip/.github's `
 
 | Path | What's there |
 |---|---|
-| `app/src/main/java/io/github/ninetailsflip/settings/` | `ScreenActivity`, `Screen`, `Screens`, the pages (`MainScreen`, `NetworkScreens`, `BluetoothScreen`, `AppsScreens`, `DeviceScreens`, `SecurityScreens`, `SystemScreens`, `AboutScreen`, `NightLight`: Night Light and auto-rotate), `Hidden`; Updates (`UpdatesScreen` and the notes, `UpdateCenter`: the check and the installs, `AppUpdates`: its state and decisions, `UpdateJob`: the daily check and its notifications); the shade (`ShadeActivity`, `Shade`: the screen, its notification listener, the flashlight); the status bar (`StatusBar`: `StatusBarService`, its line and its pop-up line); `Volume` (the volume panel), `PowerMenu` (`PowerScreen`, `PowerMenuActivity`), `LowBattery` |
+| `app/src/main/java/io/github/ninetailsflip/settings/` | `ScreenActivity`, `Screen`, `Screens`, the pages (`MainScreen`, `NetworkScreens`, `BluetoothScreen`, `AppsScreens`, `DeviceScreens`, `SecurityScreens`, `SystemScreens`, `AboutScreen`, `NightLight`: Night Light and auto-rotate), `Hidden`; Updates (`UpdatesScreen` and the notes, `UpdateCenter`: the check and the installs, `AppUpdates`: its state and decisions, `UpdateJob`: the daily check and its notifications); the shade (`ShadeActivity`, `Shade`: the screen, its notification listener, the flashlight); the status bar (`StatusBar`: `StatusBarService`, its line and its pop-up line); `Volume` (the volume panel and the one volume), `Toasts` (text toasts), `PowerMenu` (`PowerScreen`, `PowerMenuActivity`), `LowBattery` |
 | `docs/COVERAGE.md` | The stock Settings pages, and which are done |
 | `nine-core/` | Git submodule: [nine-core](https://github.com/NineTailsFlip/nine-core) |
 

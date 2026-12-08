@@ -181,6 +181,7 @@ class StatusBarService : Service() {
     private var telephonyCallback: TelephonyCallback? = null
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
     private var volume: VolumePanel? = null
+    private var toasts: ToastPanel? = null
     private var signal = -1
     private var inService = false
 
@@ -216,6 +217,8 @@ class StatusBarService : Service() {
         watchTelephony()
         // The volume panel shows just under the bar.
         volume = VolumePanel(this) { if (view != null) height() else 0 }.also { it.register() }
+        // Text toasts, at the bottom (patch 0017).
+        toasts = ToastPanel(this).also { it.register() }
         ShadeFeed.onBarChange = { main.post { refresh() } }
         refresh()
     }
@@ -229,6 +232,8 @@ class StatusBarService : Service() {
         main.removeCallbacksAndMessages(null)
         volume?.release()
         volume = null
+        toasts?.release()
+        toasts = null
         view?.let { v ->
             runCatching { getSystemService(WindowManager::class.java).removeView(v) }
             systemUiDraws(true)

@@ -75,4 +75,10 @@ class VolumeTest {
         assertNull(LowBattery.crossed(null, 10, plugged = false))
         assertNull(LowBattery.crossed(14, 16, plugged = false))
     }
+
+    @Test
+    fun `a toast goes by itself a little after its time if the hide never comes`() {
+        assertEquals(3_500L, ToastTiming.safetyMs(0))
+        assertEquals(5_000L, ToastTiming.safetyMs(1))
+    }
 }
