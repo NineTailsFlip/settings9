@@ -34,6 +34,7 @@ object Screens {
     const val RESET = "reset"
     const val ABOUT = "about"
     const val SHADE = "shade"
+    const val POWER = "power"
     const val OUTER = "outer"
     const val KEYS = "keys"
     const val KEY_ACTION = "key_action"
@@ -68,6 +69,7 @@ object Screens {
         RESET -> ResetScreen()
         ABOUT -> AboutScreen()
         SHADE -> ShadeScreen(arg)
+        POWER -> PowerScreen()
         OUTER -> OuterScreenScreen()
         KEYS -> KeysScreen()
         KEY_ACTION -> KeyActionScreen(arg.orEmpty())

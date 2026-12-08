@@ -42,9 +42,25 @@ least important go first. A new urgent notification takes the line for five seco
 until it's gone. A tap (or a swipe down) opens the shade, or the notification on the line.
 SystemUI's own panel never opens.
 
+### Volume, power menu, low battery
+
+These replace SystemUI's, which the image turns off (android_vendor_thor2's
+`Thor2SystemUIOverlay`):
+
+- **Volume panel.** The volume keys show the stream and its level under the status bar
+  ("Ring · 4 of 7", a block a step) for a few seconds. Settings holds the audio service's volume
+  controller (`VolumePanel`, `IAudioService.setVolumeController`, STATUS_BAR_SERVICE). Raising
+  media past the safe level for headphones stops there and asks; Volume up again within four
+  seconds allows it.
+- **Power menu.** Holding the red key opens it (`PowerMenuActivity`, started by the system
+  through `ro.config.thor2_power_menu`, patch `0016`), over the lock screen too: power off and
+  restart (each asks first), airplane mode, the sound mode, and the emergency call while locked.
+- **Low battery.** At 15 % and at 5 % on battery the status bar says so for a few seconds and a
+  notification stays until the phone is plugged in (`LowBattery`).
+
 ### The system's look
 
-What's left of stock Android (SystemUI's volume dialog, permission prompts, the share sheet,
+What's left of stock Android (permission prompts, the share sheet,
 system dialogs) is set once, the first time Settings starts, to Material You's monochrome style
 on Lineage's pure black: grays and black, no color from the wallpaper (`SystemLook`).
 
@@ -137,7 +153,7 @@ A tag `v<versionName>` builds and publishes a release (NineTailsFlip/.github's `
 
 | Path | What's there |
 |---|---|
-| `app/src/main/java/io/github/ninetailsflip/settings/` | `ScreenActivity`, `Screen`, `Screens`, the pages (`MainScreen`, `NetworkScreens`, `BluetoothScreen`, `AppsScreens`, `DeviceScreens`, `SecurityScreens`, `SystemScreens`, `AboutScreen`, `NightLight`: Night Light and auto-rotate), `Hidden`; Updates (`UpdatesScreen` and the notes, `UpdateCenter`: the check and the installs, `AppUpdates`: its state and decisions, `UpdateJob`: the daily check and its notifications); the shade (`ShadeActivity`, `Shade`: the screen, its notification listener, the flashlight); the status bar (`StatusBar`: `StatusBarService`, its line and its pop-up line) |
+| `app/src/main/java/io/github/ninetailsflip/settings/` | `ScreenActivity`, `Screen`, `Screens`, the pages (`MainScreen`, `NetworkScreens`, `BluetoothScreen`, `AppsScreens`, `DeviceScreens`, `SecurityScreens`, `SystemScreens`, `AboutScreen`, `NightLight`: Night Light and auto-rotate), `Hidden`; Updates (`UpdatesScreen` and the notes, `UpdateCenter`: the check and the installs, `AppUpdates`: its state and decisions, `UpdateJob`: the daily check and its notifications); the shade (`ShadeActivity`, `Shade`: the screen, its notification listener, the flashlight); the status bar (`StatusBar`: `StatusBarService`, its line and its pop-up line); `Volume` (the volume panel), `PowerMenu` (`PowerScreen`, `PowerMenuActivity`), `LowBattery` |
 | `docs/COVERAGE.md` | The stock Settings pages, and which are done |
 | `nine-core/` | Git submodule: [nine-core](https://github.com/NineTailsFlip/nine-core) |
 

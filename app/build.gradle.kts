@@ -23,8 +23,8 @@ android {
         applicationId = "io.github.ninetailsflip.settings"
         minSdk = 34
         targetSdk = 34
-        versionCode = 8
-        versionName = "0.5.0"
+        versionCode = 9
+        versionName = "0.6.0"
     }
 
     if (hasKeystore) {
@@ -71,6 +71,9 @@ android {
         // Like every Nine app: English-only, screens built in code from string literals.
         disable += "SetTextI18n"
         disable += "OldTargetApi"
+        // Dependency versions are pinned on purpose; lint only learns of newer ones where it can
+        // look them up, which made the same code pass or fail by the day.
+        disable += "GradleDependency"
         // A setup wizard holds system permissions by design: the image grants them (platform key).
         disable += "ProtectedPermissions"
         // Settings is a platform-signed system app: it holds every permission it declares, and

@@ -34,6 +34,8 @@
     <uses-permission android:name="android.permission.CONTROL_DISPLAY_COLOR_TRANSFORMS" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.DEVICE_POWER" />
+    <!-- The power menu (PowerMenuActivity): power off and restart. -->
+    <uses-permission android:name="android.permission.REBOOT" />
     <uses-permission android:name="android.permission.POWER_SAVER" />
     <uses-permission android:name="android.permission.FORCE_STOP_PACKAGES" />
     <uses-permission android:name="android.permission.CLEAR_APP_USER_DATA" />
@@ -149,6 +151,19 @@
             android:exported="false"
             android:launchMode="singleTask"
             android:taskAffinity="io.github.ninetailsflip.settings.shade"
+            android:excludeFromRecents="true"
+            android:windowSoftInputMode="stateAlwaysHidden"
+            android:configChanges="keyboardHidden|orientation|screenSize" />
+
+        <!-- The power menu: the system starts it when the red key is held (android_vendor_thor2's
+             patch 0016), over the lock screen and before the first unlock too. A panel of its
+             own: its own task, never in Recents. -->
+        <activity
+            android:name=".PowerMenuActivity"
+            android:exported="false"
+            android:directBootAware="true"
+            android:launchMode="singleTask"
+            android:taskAffinity="io.github.ninetailsflip.settings.power"
             android:excludeFromRecents="true"
             android:windowSoftInputMode="stateAlwaysHidden"
             android:configChanges="keyboardHidden|orientation|screenSize" />

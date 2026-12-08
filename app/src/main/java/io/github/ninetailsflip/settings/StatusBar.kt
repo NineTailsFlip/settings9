@@ -71,6 +71,8 @@ data class BarState(
     val signal: Int? = null,
     val battery: Int? = null,
     val charging: Boolean = false,
+    /** On a charger or USB, charging or not: no low-battery warning then. */
+    val plugged: Boolean = false,
 )
 
 /** One mark on the right of the bar. With too little room the lowest [priority] goes first. */
@@ -178,6 +180,7 @@ class StatusBarService : Service() {
     private val disableToken = Binder()
     private var telephonyCallback: TelephonyCallback? = null
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
+    private var volume: VolumePanel? = null
     private var signal = -1
     private var inService = false
 
@@ -211,6 +214,8 @@ class StatusBarService : Service() {
         }, RECEIVER_EXPORTED)
         watchNetwork()
         watchTelephony()
+        // The volume panel shows just under the bar.
+        volume = VolumePanel(this) { if (view != null) height() else 0 }.also { it.register() }
         ShadeFeed.onBarChange = { main.post { refresh() } }
         refresh()
     }
@@ -222,6 +227,8 @@ class StatusBarService : Service() {
         telephonyCallback?.let { cb -> runCatching { getSystemService(TelephonyManager::class.java)?.unregisterTelephonyCallback(cb) } }
         networkCallback?.let { cb -> runCatching { getSystemService(ConnectivityManager::class.java)?.unregisterNetworkCallback(cb) } }
         main.removeCallbacksAndMessages(null)
+        volume?.release()
+        volume = null
         view?.let { v ->
             runCatching { getSystemService(WindowManager::class.java).removeView(v) }
             systemUiDraws(true)
@@ -304,8 +311,30 @@ class StatusBarService : Service() {
     // ── What it shows ──
 
     private fun refresh() {
+        val before = state
         state = read()
+        checkBattery(before)
         view?.show(state, headsUp)
+    }
+
+    private var batteryKnown = false
+
+    /** SystemUI's low-battery warning is left out of the image: the bar and the shade say it. */
+    private fun checkBattery(before: BarState) {
+        val level = state.battery
+        if (state.plugged) {
+            if (before.battery != null && !before.plugged) LowBattery.clear(this)
+        } else {
+            val previous = if (batteryKnown) before.battery else null
+            val threshold = LowBattery.crossed(previous, level, plugged = false)
+            if (threshold != null && level != null) {
+                LowBattery.notify(this, level)
+                headsUp = HeadsUp(LOW_BATTERY_KEY, LowBattery.line(level), null, sticky = false)
+                main.removeCallbacks(clearRunnable)
+                main.postDelayed(clearRunnable, HEADS_UP_MS)
+            }
+        }
+        batteryKnown = level != null
     }
 
     private fun read(): BarState {
@@ -334,6 +363,7 @@ class StatusBarService : Service() {
             signal = if (!simReady()) null else if (!inService) -1 else signal.coerceIn(0, 4),
             battery = level,
             charging = status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL,
+            plugged = (battery?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0,
         )
     }
 
@@ -440,6 +470,7 @@ class StatusBarService : Service() {
     companion object {
         private const val TAG = "Settings"
         private const val HEADS_UP_MS = 5_000L
+        private const val LOW_BATTERY_KEY = "settings:low_battery"
         private const val HEADS_UP_SETTING = "heads_up_notifications_enabled"
         // StatusBarManager's flags (hidden).
         private const val DISABLE_NOTIFICATION_ICONS = 0x00020000
@@ -447,7 +478,7 @@ class StatusBarService : Service() {
         private const val DISABLE_CLOCK = 0x00800000
         private const val DISABLE2_SYSTEM_ICONS = 1 shl 1
         // WindowManager.LayoutParams.TYPE_STATUS_BAR_ADDITIONAL (hidden): above SystemUI's bar.
-        private const val TYPE_STATUS_BAR_ADDITIONAL = WindowManager.LayoutParams.FIRST_SYSTEM_WINDOW + 41
+        internal const val TYPE_STATUS_BAR_ADDITIONAL = WindowManager.LayoutParams.FIRST_SYSTEM_WINDOW + 41
 
         @Volatile internal var instance: StatusBarService? = null
             private set
