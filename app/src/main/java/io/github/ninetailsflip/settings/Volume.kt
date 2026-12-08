@@ -103,6 +103,7 @@ class VolumePanel(private val context: Context, private val topOffset: () -> Int
     private var proxy: Any? = null
 
     private val hide = Runnable { dismiss() }
+    private val reclaim = Runnable { register() }
 
     private val binder = object : Binder() {
         init {
@@ -117,7 +118,7 @@ class VolumePanel(private val context: Context, private val topOffset: () -> Int
                 1 -> { val s = data.readInt(); val f = data.readInt(); main.post { volumeChanged(s, f) } }
                 2 -> { val f = data.readInt(); main.post { if (f and AudioManager.FLAG_SHOW_UI != 0) volumeChanged(AudioManager.STREAM_MUSIC, f) } }
                 3 -> data.readInt() // setLayoutDirection: the panel is left to right
-                4 -> main.post { dismiss() }
+                4 -> main.post { dismiss(); reclaimSoon() }
                 5 -> data.readInt() // setA11yMode
                 6 -> { val w = data.readInt(); val ms = data.readInt(); main.post { csdWarning(w, ms) } }
             }
@@ -137,6 +138,17 @@ class VolumePanel(private val context: Context, private val topOffset: () -> Int
         } catch (e: Exception) {
             Log.w(TAG, "No volume controller", e)
         }
+    }
+
+    /**
+     * The audio service also says dismiss() to the controller it is replacing, and SystemUI takes
+     * the controller whenever it starts: SettingsLib's AudioRepository sets one in its constructor
+     * even with SystemUI's volume UI off. So after every dismiss, register again a moment later;
+     * if this panel is still the controller the audio service ignores it.
+     */
+    private fun reclaimSoon() {
+        main.removeCallbacks(reclaim)
+        main.postDelayed(reclaim, RECLAIM_MS)
     }
 
     fun release() {
@@ -273,5 +285,6 @@ class VolumePanel(private val context: Context, private val topOffset: () -> Int
         private const val TAG = "Settings"
         private const val DESCRIPTOR = "android.media.IVolumeController"
         private const val SHOW_MS = 2500L
+        private const val RECLAIM_MS = 500L
     }
 }
