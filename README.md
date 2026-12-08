@@ -26,7 +26,7 @@ any app asking for an `android.settings.*` page. Every page is a Nine list. Part
 | Security | Set, change or remove the PIN; permission manager; show passwords; install unknown apps |
 | Location | On/off, app access |
 | Accounts | Accounts on the phone, add one, auto-sync |
-| Accessibility | High-contrast text, color inversion, remove animations, accessibility services |
+| Accessibility | High-contrast text, color inversion, transitions (opening and switching apps) and app animations, each on or off, accessibility services |
 | System | Languages, keyboard and K9's layouts (any number), date and time and time zone, buttons and lid (each extra key's short and long press, the red key, long press Home, the lid), developer options, erase everything |
 | Updates | Every Nine app's updates in one list: install one or all, check now, release notes; a daily check that notifies or installs |
 | About phone | Device name, model, Android and LineageOS versions, build number (7 presses: developer options), phone number, IMEI, IP, uptime |

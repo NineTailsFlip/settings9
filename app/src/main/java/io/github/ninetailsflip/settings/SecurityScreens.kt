@@ -168,7 +168,9 @@ class AccessibilityScreen : Screen("Accessibility") {
         val resolver = context.contentResolver
         val inversion = context.secureInt("accessibility_display_inversion_enabled", 0) == 1
         val highContrast = context.secureInt("high_text_contrast_enabled", 0) == 1
-        val noAnimations = Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+        val transitions = Settings.Global.getFloat(resolver, Settings.Global.TRANSITION_ANIMATION_SCALE, 1f) != 0f ||
+            Settings.Global.getFloat(resolver, Settings.Global.WINDOW_ANIMATION_SCALE, 1f) != 0f
+        val appAnimations = Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0f
         val scale = Settings.System.getFloat(resolver, Settings.System.FONT_SCALE, 1.0f)
         return listOf(
             Row("Text size", "${(scale * 100).toInt()} % · Display has the same") { open(Screens.DISPLAY) },
@@ -178,11 +180,15 @@ class AccessibilityScreen : Screen("Accessibility") {
             Row("Color inversion", onOff(inversion), adjust = {
                 Settings.Secure.putInt(resolver, "accessibility_display_inversion_enabled", if (inversion) 0 else 1)
             }),
-            Row("Remove animations", onOff(noAnimations), adjust = {
-                val value = if (noAnimations) 1f else 0f
-                Settings.Global.putFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, value)
+            // Opening, closing and switching apps; off in the image (Thor2SettingsProviderOverlay).
+            Row("Transitions", onOff(transitions), adjust = {
+                val value = if (transitions) 0f else 1f
                 Settings.Global.putFloat(resolver, Settings.Global.TRANSITION_ANIMATION_SCALE, value)
                 Settings.Global.putFloat(resolver, Settings.Global.WINDOW_ANIMATION_SCALE, value)
+            }),
+            // Movement inside apps (spinners, scrolling, sliding pages).
+            Row("App animations", onOff(appAnimations), adjust = {
+                Settings.Global.putFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, if (appAnimations) 0f else 1f)
             }),
         ) + services()
     }
