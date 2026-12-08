@@ -26,20 +26,16 @@ object Sound {
 
     fun summary(context: Context): String {
         val audio = audio(context) ?: return ""
-        val ring = audio.getStreamVolume(AudioManager.STREAM_RING)
-        return "${mode(context)} · ring volume $ring of ${audio.getStreamMaxVolume(AudioManager.STREAM_RING)}"
+        val level = audio.getStreamVolume(GlobalVolume.MASTER)
+        return "${mode(context)} · volume $level of ${audio.getStreamMaxVolume(GlobalVolume.MASTER)}"
     }
 }
 
-/** Volumes (Left/Right change them), ring or vibrate or silent, and the sounds themselves. */
+/**
+ * The one volume (Left/Right change it; calls, ringtone and notifications follow it, see
+ * [GlobalVolume]), ring or vibrate or silent, and the sounds themselves.
+ */
 class SoundScreen : Screen("Sound & vibration") {
-    private val streams = listOf(
-        AudioManager.STREAM_RING to "Ring volume",
-        AudioManager.STREAM_NOTIFICATION to "Notification volume",
-        AudioManager.STREAM_MUSIC to "Media volume",
-        AudioManager.STREAM_ALARM to "Alarm volume",
-        AudioManager.STREAM_VOICE_CALL to "Call volume",
-    )
     private val modes = listOf(AudioManager.RINGER_MODE_NORMAL, AudioManager.RINGER_MODE_VIBRATE, AudioManager.RINGER_MODE_SILENT)
 
     override fun hint() = "←→ change · ok open · ‹ back"
@@ -51,15 +47,13 @@ class SoundScreen : Screen("Sound & vibration") {
                 val next = modes[(modes.indexOf(audio.ringerMode).coerceAtLeast(0) + direction + modes.size) % modes.size]
                 runCatching { audio.ringerMode = next }.onFailure { say("Android didn't change the mode") }
             }))
-            add(header("Volumes"))
-            streams.forEach { (stream, label) ->
-                val max = audio.getStreamMaxVolume(stream)
-                val now = audio.getStreamVolume(stream)
-                add(Row(label, bar(now, max), adjust = { direction ->
-                    runCatching { audio.setStreamVolume(stream, (now + direction).coerceIn(0, max), AudioManager.FLAG_PLAY_SOUND) }
-                        .onFailure { say("Android didn't change it") }
-                }))
-            }
+            val max = audio.getStreamMaxVolume(GlobalVolume.MASTER)
+            val now = audio.getStreamVolume(GlobalVolume.MASTER)
+            add(Row("Volume", bar(now, max), adjust = { direction ->
+                runCatching { audio.setStreamVolume(GlobalVolume.MASTER, (now + direction).coerceIn(0, max), AudioManager.FLAG_PLAY_SOUND) }
+                    .onFailure { say("Android didn't change it") }
+            }))
+            add(Row("Alarms", "always at full volume"))
             add(header("Sounds"))
             add(soundRow("Ringtone", RingtoneManager.TYPE_RINGTONE))
             add(soundRow("Notification sound", RingtoneManager.TYPE_NOTIFICATION))

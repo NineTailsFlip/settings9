@@ -10,15 +10,35 @@ import org.junit.Test
 class VolumeTest {
 
     @Test
-    fun `the panel names the stream and its level`() {
-        assertEquals("Ring · 4 of 7", VolumeText.title(AudioManager.STREAM_RING, 4, 7, Ringer.NORMAL, muted = false))
-        assertEquals("Ring · vibrate", VolumeText.title(AudioManager.STREAM_RING, 0, 7, Ringer.VIBRATE, muted = false))
-        assertEquals("Ring · silent", VolumeText.title(AudioManager.STREAM_RING, 0, 7, Ringer.SILENT, muted = false))
-        assertEquals("Media · off", VolumeText.title(AudioManager.STREAM_MUSIC, 0, 15, Ringer.NORMAL, muted = false))
-        assertEquals("Media · off", VolumeText.title(AudioManager.STREAM_MUSIC, 9, 15, Ringer.NORMAL, muted = true))
-        assertEquals("Call · 3 of 5", VolumeText.title(AudioManager.STREAM_VOICE_CALL, 3, 5, Ringer.NORMAL, muted = false))
-        // The ringer mode only speaks for the ring stream.
-        assertEquals("Alarm · 6 of 7", VolumeText.title(AudioManager.STREAM_ALARM, 6, 7, Ringer.SILENT, muted = false))
+    fun `the panel shows the one volume and the ringer mode`() {
+        assertEquals("Volume · 9 of 15", VolumeText.title(9, 15, Ringer.NORMAL, muted = false))
+        assertEquals("Volume · 9 of 15 · vibrate", VolumeText.title(9, 15, Ringer.VIBRATE, muted = false))
+        assertEquals("Volume · off · silent", VolumeText.title(0, 15, Ringer.SILENT, muted = false))
+        assertEquals("Volume · off", VolumeText.title(9, 15, Ringer.NORMAL, muted = true))
+    }
+
+    @Test
+    fun `followers take the same fraction of their range and never go silent`() {
+        // Media 15 steps; ring 0..7; calls 1..15.
+        assertEquals(7, GlobalVolume.follower(15, 15, 0, 7))
+        assertEquals(5, GlobalVolume.follower(11, 15, 0, 7))
+        assertEquals(11, GlobalVolume.follower(11, 15, 1, 15))
+        assertEquals(1, GlobalVolume.follower(0, 15, 0, 7))
+        assertEquals(1, GlobalVolume.follower(1, 15, 0, 7))
+        assertEquals(1, GlobalVolume.follower(0, 15, 1, 15))
+    }
+
+    @Test
+    fun `a follower moved elsewhere moves media, and that leads back to it`() {
+        for (ring in 1..7) {
+            val media = GlobalVolume.master(ring, 7, 15)
+            assertEquals(ring, GlobalVolume.follower(media, 15, 0, 7))
+        }
+        for (call in 1..15) {
+            assertEquals(call, GlobalVolume.follower(GlobalVolume.master(call, 15, 15), 15, 1, 15))
+        }
+        assertEquals(setOf(AudioManager.STREAM_RING, AudioManager.STREAM_NOTIFICATION),
+            GlobalVolume.FOLLOWERS.filter { GlobalVolume.ringerBound(it) }.toSet())
     }
 
     @Test

@@ -1,6 +1,9 @@
 package io.github.ninetailsflip.settings
 
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.graphics.PixelFormat
 import android.media.AudioManager
 import android.os.Binder
@@ -23,27 +26,15 @@ object VolumeText {
     const val FULL = '▮'
     const val EMPTY = '▯'
 
-    /** The stream's name as the phone's Sound page calls it. */
-    fun name(stream: Int): String = when (stream) {
-        AudioManager.STREAM_VOICE_CALL, STREAM_BLUETOOTH_SCO -> "Call"
-        AudioManager.STREAM_SYSTEM -> "System"
-        AudioManager.STREAM_RING -> "Ring"
-        AudioManager.STREAM_MUSIC -> "Media"
-        AudioManager.STREAM_ALARM -> "Alarm"
-        AudioManager.STREAM_NOTIFICATION -> "Notifications"
-        AudioManager.STREAM_ACCESSIBILITY -> "Accessibility"
-        else -> "Volume"
-    }
-
-    /** "Ring · 4 of 7", "Ring · vibrate", "Media · muted". */
-    fun title(stream: Int, level: Int, max: Int, ringer: Ringer, muted: Boolean): String {
-        val what = when {
-            stream == AudioManager.STREAM_RING && ringer == Ringer.VIBRATE -> "vibrate"
-            stream == AudioManager.STREAM_RING && ringer == Ringer.SILENT -> "silent"
-            muted || level == 0 -> "off"
-            else -> "$level of $max"
+    /** "Volume · 9 of 15", "Volume · off", with the ringer mode when calls won't ring: "Volume · 9 of 15 · vibrate". */
+    fun title(level: Int, max: Int, ringer: Ringer, muted: Boolean): String {
+        val what = if (muted || level == 0) "off" else "$level of $max"
+        val mode = when (ringer) {
+            Ringer.VIBRATE -> " · vibrate"
+            Ringer.SILENT -> " · silent"
+            Ringer.NORMAL -> ""
         }
-        return "${name(stream)} · $what"
+        return "Volume · $what$mode"
     }
 
     /** One block a step: "▮▮▮▮▯▯▯" for 4 of 7. */
@@ -52,9 +43,36 @@ object VolumeText {
         val l = level.coerceIn(0, max)
         return FULL.toString().repeat(l) + EMPTY.toString().repeat(max - l)
     }
+}
 
-    // AudioSystem.STREAM_BLUETOOTH_SCO, hidden.
-    private const val STREAM_BLUETOOTH_SCO = 6
+/**
+ * One volume for the whole phone. Media is the scale the keys move (0..15 here); calls, the
+ * ringtone (and system sounds, aliased to it) and notifications follow it at the same fraction of
+ * their own range. The alarm isn't part of it: it stays at full, so an alarm always wakes.
+ * Quiet is the ringer mode (vibrate, silent), not a volume: a follower never goes below 1.
+ */
+object GlobalVolume {
+    const val MASTER = AudioManager.STREAM_MUSIC
+    val FOLLOWERS = listOf(AudioManager.STREAM_VOICE_CALL, AudioManager.STREAM_RING, AudioManager.STREAM_NOTIFICATION)
+
+    /**
+     * Streams the ringer mode mutes. Writing one would end vibrate or silent (a ring volume above
+     * 0 is ring mode to the audio service), so they follow only in ring mode.
+     */
+    fun ringerBound(stream: Int): Boolean =
+        stream == AudioManager.STREAM_RING || stream == AudioManager.STREAM_NOTIFICATION
+
+    /** Media at [level] of [masterMax], as a level of a follower with the range [min]..[max]. */
+    fun follower(level: Int, masterMax: Int, min: Int, max: Int): Int {
+        if (masterMax <= 0) return max
+        return ((level * max + masterMax / 2) / masterMax).coerceIn(maxOf(min, 1), max)
+    }
+
+    /** A follower moved to [level] of [max] by someone else: the media level that means. */
+    fun master(level: Int, max: Int, masterMax: Int): Int {
+        if (max <= 0) return masterMax
+        return ((level * masterMax + max / 2) / max).coerceIn(0, masterMax)
+    }
 }
 
 /**
@@ -90,6 +108,9 @@ class SafeVolumeConfirm(private val now: () -> Long) {
  * IAudioService.setVolumeController by reflection. It lives as long as the status bar
  * ([StatusBarService]); if Settings dies, the audio service forgets it and the keys still change
  * the volume, only without a panel.
+ *
+ * It also keeps [GlobalVolume]: the keys always move media (forceVolumeControlStream), every change of one stream is carried to the others, and the
+ * alarm is put back to full whenever anything lowers it.
  */
 class VolumePanel(private val context: Context, private val topOffset: () -> Int) {
 
@@ -104,6 +125,15 @@ class VolumePanel(private val context: Context, private val topOffset: () -> Int
 
     private val hide = Runnable { dismiss() }
     private val reclaim = Runnable { register() }
+    private val forceToken = Binder()
+    private var started = false
+
+    private val ringerChanged = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            // Back to ring mode: the ringtone and notifications take up the volume again.
+            if (audio?.ringerMode == AudioManager.RINGER_MODE_NORMAL) followMaster()
+        }
+    }
 
     private val binder = object : Binder() {
         init {
@@ -135,6 +165,18 @@ class VolumePanel(private val context: Context, private val topOffset: () -> Int
             val service2 = audioService ?: return
             val controller = proxy ?: return
             Hidden.call(service2, "setVolumeController", Class.forName("android.media.IVolumeController") to controller)
+            if (!started) {
+                started = true
+                // Twice: the first sets media as the fallback stream, the second makes it the user's
+                // choice, so the keys move media everywhere (a lock screen window asks for the call
+                // stream, a call has its own); the other streams follow it.
+                repeat(2) {
+                    Hidden.call(service2, "forceVolumeControlStream", Hidden.INT to GlobalVolume.MASTER, IBinder::class.java to forceToken)
+                }
+                context.registerReceiver(ringerChanged, IntentFilter(AudioManager.RINGER_MODE_CHANGED_ACTION))
+                alarmAtFull()
+                followMaster()
+            }
         } catch (e: Exception) {
             Log.w(TAG, "No volume controller", e)
         }
@@ -153,28 +195,84 @@ class VolumePanel(private val context: Context, private val topOffset: () -> Int
 
     fun release() {
         main.removeCallbacksAndMessages(null)
+        if (started) runCatching { context.unregisterReceiver(ringerChanged) }
+        audioService?.let { Hidden.call(it, "forceVolumeControlStream", Hidden.INT to -1, IBinder::class.java to forceToken) }
         removeWindow()
     }
 
     // ── Events ──
 
     private fun volumeChanged(stream: Int, flags: Int) {
+        keepGlobal(stream)
+        if (stream == AudioManager.STREAM_ALARM) return
         if (flags and AudioManager.FLAG_SHOW_UI == 0) {
             // A change without the panel (an app, a call): update it if it's up.
-            if (view != null) render(stream)
+            if (view != null) render()
             return
         }
-        render(stream)
+        render()
         show(SHOW_MS)
+    }
+
+    // ── One volume ──
+
+    private fun keepGlobal(stream: Int) {
+        val am = audio ?: return
+        when (stream) {
+            AudioManager.STREAM_ALARM -> alarmAtFull()
+            GlobalVolume.MASTER -> followMaster()
+            in GlobalVolume.FOLLOWERS -> {
+                if (!writable(am, stream) || isMuted(am, GlobalVolume.MASTER)) return
+                val masterMax = am.getStreamMaxVolume(GlobalVolume.MASTER)
+                val music = am.getStreamVolume(GlobalVolume.MASTER)
+                val level = am.getStreamVolume(stream)
+                val max = am.getStreamMaxVolume(stream)
+                if (level == GlobalVolume.follower(music, masterMax, minVolume(am, stream), max)) return
+                // Someone moved a follower (a key in a call, an app): media moves with it, then the rest.
+                val next = GlobalVolume.master(level, max, masterMax)
+                if (next != music) set(am, GlobalVolume.MASTER, next)
+                followMaster(next)
+            }
+        }
+    }
+
+    private fun followMaster(level: Int? = null) {
+        val am = audio ?: return
+        if (isMuted(am, GlobalVolume.MASTER)) return
+        val masterMax = am.getStreamMaxVolume(GlobalVolume.MASTER)
+        val music = level ?: am.getStreamVolume(GlobalVolume.MASTER)
+        GlobalVolume.FOLLOWERS.forEach { s ->
+            if (!writable(am, s)) return@forEach
+            val target = GlobalVolume.follower(music, masterMax, minVolume(am, s), am.getStreamMaxVolume(s))
+            if (am.getStreamVolume(s) != target) set(am, s, target)
+        }
+    }
+
+    private fun alarmAtFull() {
+        val am = audio ?: return
+        val max = am.getStreamMaxVolume(AudioManager.STREAM_ALARM)
+        if (am.getStreamVolume(AudioManager.STREAM_ALARM) < max) set(am, AudioManager.STREAM_ALARM, max)
+    }
+
+    /** Ring and notifications only in ring mode, and not while Do Not Disturb or the ringer mutes them. */
+    private fun writable(am: AudioManager, stream: Int): Boolean =
+        !GlobalVolume.ringerBound(stream) || (am.ringerMode == AudioManager.RINGER_MODE_NORMAL && !isMuted(am, stream))
+
+    private fun isMuted(am: AudioManager, stream: Int) = runCatching { am.isStreamMute(stream) }.getOrDefault(false)
+
+    private fun minVolume(am: AudioManager, stream: Int) = runCatching { am.getStreamMinVolume(stream) }.getOrDefault(0)
+
+    private fun set(am: AudioManager, stream: Int, level: Int) {
+        runCatching { am.setStreamVolume(stream, level, 0) }.onFailure { Log.w(TAG, "Volume of $stream not set", it) }
     }
 
     private fun safeVolumeWarning(flags: Int) {
         if (safe.warned()) {
             val service = audioService
             if (service != null) Hidden.call(service, "disableSafeMediaVolume", String::class.java to context.packageName)
-            setText("Media · louder allowed", "Volume up raises it now")
+            setText("Volume · louder allowed", "Volume up raises it now")
         } else {
-            setText("Media · safe level for headphones", "Volume up again to go louder")
+            setText("Volume · safe level for headphones", "Volume up again to go louder")
         }
         show(SafeVolumeConfirm.WINDOW_MS)
     }
@@ -184,8 +282,10 @@ class VolumePanel(private val context: Context, private val topOffset: () -> Int
         show(if (durationMs > 0) durationMs.toLong() else SHOW_MS * 2)
     }
 
-    private fun render(stream: Int) {
+    /** The panel always shows the one volume, media's. */
+    private fun render() {
         val am = audio ?: return
+        val stream = GlobalVolume.MASTER
         val level = runCatching { am.getStreamVolume(stream) }.getOrDefault(0)
         val max = runCatching { am.getStreamMaxVolume(stream) }.getOrDefault(0)
         val ringer = when (am.ringerMode) {
@@ -194,7 +294,7 @@ class VolumePanel(private val context: Context, private val topOffset: () -> Int
             else -> Ringer.NORMAL
         }
         val muted = runCatching { am.isStreamMute(stream) }.getOrDefault(false)
-        setText(VolumeText.title(stream, level, max, ringer, muted), VolumeText.bar(if (muted) 0 else level, max))
+        setText(VolumeText.title(level, max, ringer, muted), VolumeText.bar(if (muted) 0 else level, max))
     }
 
     // ── The window ──

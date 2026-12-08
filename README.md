@@ -19,7 +19,7 @@ any app asking for an `android.settings.*` page. Every page is a Nine list. Part
 | Bluetooth | On/off, the phone's name, paired devices (connect, forget), pairing new ones |
 | Apps | Every app: info, open, notifications, permissions, force stop, turn off or uninstall, clear data; default apps |
 | Notifications | Do not disturb, the lock screen and its privacy |
-| Sound & vibration | Ring/vibrate/silent, five volumes, ringtone and notification and alarm sounds, vibrate when ringing, dial pad tones |
+| Sound & vibration | Ring/vibrate/silent, one volume (alarms always at full), ringtone and notification and alarm sounds, vibrate when ringing, dial pad tones |
 | Display | Brightness, adaptive brightness, screen timeout, Night Light (how strong, and when: sunset to sunrise or set times), auto-rotate, dark theme, text size, stay on while charging; the outer screen (pages, clock, status line, what lights it up, night mode) |
 | Battery | Charge, battery saver, percentage in the status bar |
 | Storage | Used and free, apps by size, files |
@@ -47,11 +47,16 @@ SystemUI's own panel never opens.
 These replace SystemUI's, which the image turns off (android_vendor_thor2's
 `Thor2SystemUIOverlay`):
 
-- **Volume panel.** The volume keys show the stream and its level under the status bar
-  ("Ring · 4 of 7", a block a step) for a few seconds. Settings holds the audio service's volume
-  controller (`VolumePanel`, `IAudioService.setVolumeController`, STATUS_BAR_SERVICE). Raising
-  media past the safe level for headphones stops there and asks; Volume up again within four
-  seconds allows it.
+- **One volume.** The phone has a single volume: the keys move media, and calls, the ringtone
+  and notifications follow it at the same fraction of their own range (`GlobalVolume`); a change
+  to any of them from elsewhere moves the rest. Quiet is the sound mode, so the ringtone and
+  notifications follow only in ring mode and never go below 1. Alarms aren't part of it: the
+  alarm volume is put back to full whenever something lowers it.
+- **Volume panel.** The volume keys show it under the status bar ("Volume · 9 of 15 · vibrate",
+  a block a step) for a few seconds. Settings holds the audio service's volume controller
+  (`VolumePanel`, `IAudioService.setVolumeController`, STATUS_BAR_SERVICE) and takes it back
+  when SystemUI's SettingsLib sets its own at start. Raising media past the safe level for
+  headphones stops there and asks; Volume up again within four seconds allows it.
 - **Power menu.** Holding the red key opens it (`PowerMenuActivity`, started by the system
   through `ro.config.thor2_power_menu`, patch `0016`), over the lock screen too: power off and
   restart (each asks first), airplane mode, the sound mode, and the emergency call while locked.
